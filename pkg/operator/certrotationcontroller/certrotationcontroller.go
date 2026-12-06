@@ -115,7 +115,7 @@ func newCertRotationController(
 			Refresh:                refreshPeriod,
 			RefreshOnlyWhenExpired: refreshOnlyWhenExpired,
 			CertificateName:        "kube-controller-manager.csr-signer-signer",
-			PKIProfileProvider:     pkiProfileProvider,
+			PKIConfigProvider:      pkiProfileProvider,
 			Informer:               kubeInformersForNamespaces.InformersFor(operatorclient.OperatorNamespace).Core().V1().Secrets(),
 			Lister:                 kubeInformersForNamespaces.InformersFor(operatorclient.OperatorNamespace).Core().V1().Secrets().Lister(),
 			Client:                 secretsGetter,
@@ -143,7 +143,7 @@ func newCertRotationController(
 			Refresh:                refreshPeriod / 2,
 			RefreshOnlyWhenExpired: refreshOnlyWhenExpired,
 			CertificateName:        "kube-controller-manager.csr-signer",
-			PKIProfileProvider:     pkiProfileProvider,
+			PKIConfigProvider:      pkiProfileProvider,
 			CertCreator: &certrotation.SignerRotation{
 				SignerName: "kube-csr-signer",
 			},
