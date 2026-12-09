@@ -122,3 +122,5 @@ require (
 )
 
 replace golang.org/x/net => github.com/openshift-sustaining/net v0.35.0-sec.3
+
+replace github.com/klauspost/compress => github.com/openshift-sustaining/compress v1.17.11-sec.1
