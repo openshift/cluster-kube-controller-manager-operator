@@ -9,11 +9,13 @@ import (
 	"k8s.io/klog/v2"
 
 	corev1 "k8s.io/api/core/v1"
+	discoveryv1 "k8s.io/api/discovery/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/kubernetes"
 	corev1client "k8s.io/client-go/kubernetes/typed/core/v1"
+	discoveryv1client "k8s.io/client-go/kubernetes/typed/discovery/v1"
 
 	operatorv1 "github.com/openshift/api/operator/v1"
 	"github.com/openshift/cluster-kube-controller-manager-operator/pkg/operator/operatorclient"
@@ -29,11 +31,11 @@ const (
 )
 
 type SATokenSignerController struct {
-	operatorClient  v1helpers.StaticPodOperatorClient
-	secretClient    corev1client.SecretsGetter
-	configMapClient corev1client.ConfigMapsGetter
-	endpointClient  corev1client.EndpointsGetter
-	podClient       corev1client.PodsGetter
+	operatorClient      v1helpers.StaticPodOperatorClient
+	secretClient        corev1client.SecretsGetter
+	configMapClient     corev1client.ConfigMapsGetter
+	endpointSliceClient discoveryv1client.EndpointSlicesGetter
+	podClient           corev1client.PodsGetter
 
 	confirmedBootstrapNodeGone bool
 }
@@ -45,11 +47,11 @@ func NewSATokenSignerController(
 	eventRecorder events.Recorder,
 ) factory.Controller {
 	c := &SATokenSignerController{
-		operatorClient:  operatorClient,
-		secretClient:    v1helpers.CachedSecretGetter(kubeClient.CoreV1(), kubeInformersForNamespaces),
-		configMapClient: v1helpers.CachedConfigMapGetter(kubeClient.CoreV1(), kubeInformersForNamespaces),
-		endpointClient:  kubeClient.CoreV1(),
-		podClient:       kubeClient.CoreV1(),
+		operatorClient:      operatorClient,
+		secretClient:        v1helpers.CachedSecretGetter(kubeClient.CoreV1(), kubeInformersForNamespaces),
+		configMapClient:     v1helpers.CachedConfigMapGetter(kubeClient.CoreV1(), kubeInformersForNamespaces),
+		endpointSliceClient: kubeClient.DiscoveryV1(),
+		podClient:           kubeClient.CoreV1(),
 	}
 
 	return factory.New().WithInformers(
@@ -109,20 +111,30 @@ func (c *SATokenSignerController) isPastBootstrapNode(ctx context.Context, syncC
 		nodeIPs.Insert(pod.Status.HostIP)
 	}
 
-	kubeEndpoints, err := c.endpointClient.Endpoints("default").Get(ctx, "kubernetes", metav1.GetOptions{})
+	endpointSlices, err := c.endpointSliceClient.EndpointSlices("default").List(ctx, metav1.ListOptions{
+		LabelSelector: discoveryv1.LabelServiceName + "=kubernetes",
+	})
 	if err != nil {
 		return err
 	}
-	if len(kubeEndpoints.Subsets) == 0 {
-		err := fmt.Errorf("missing kubernetes endpoints subsets")
+	if len(endpointSlices.Items) == 0 {
+		err := fmt.Errorf("missing kubernetes endpointslices")
 		syncCtx.Recorder().Warning("SATokenSignerControllerStuck", err.Error())
 		return err
 	}
 	unexpectedEndpoints := sets.String{}
-	for _, subset := range kubeEndpoints.Subsets {
-		for _, address := range subset.Addresses {
-			if !nodeIPs.Has(address.IP) {
-				unexpectedEndpoints.Insert(address.IP)
+	for _, endpointSlice := range endpointSlices.Items {
+		for _, endpoint := range endpointSlice.Endpoints {
+			// Preserve the previous behavior of only considering ready addresses
+			// (core/v1 Endpoints.Subsets.Addresses were the ready ones). Per the
+			// EndpointSlice convention, a nil Ready condition is treated as ready.
+			if endpoint.Conditions.Ready != nil && !*endpoint.Conditions.Ready {
+				continue
+			}
+			for _, address := range endpoint.Addresses {
+				if !nodeIPs.Has(address) {
+					unexpectedEndpoints.Insert(address)
+				}
 			}
 		}
 	}
