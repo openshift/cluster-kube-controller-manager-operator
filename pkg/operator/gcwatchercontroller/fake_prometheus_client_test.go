@@ -38,8 +38,8 @@ func (f fakePrometheusClient) FormatQuery(ctx context.Context, query string) (st
 	panic("implement me")
 }
 
-func (f fakePrometheusClient) Query(ctx context.Context, query string, ts time.Time, opts ...prometheusv1.Option) (prometheusmodel.Value, prometheusv1.Warnings, error) {
-	return f.queryResultVal, nil, f.queryErr
+func (f fakePrometheusClient) Query(ctx context.Context, query string, ts time.Time, opts ...prometheusv1.Option) (prometheusmodel.Value, prometheusv1.Warnings, prometheusv1.Infos, error) {
+	return f.queryResultVal, nil, nil, f.queryErr
 }
 
 func (f fakePrometheusClient) Alerts(ctx context.Context) (prometheusv1.AlertsResult, error) {
@@ -66,15 +66,15 @@ func (f fakePrometheusClient) Flags(ctx context.Context) (prometheusv1.FlagsResu
 	panic("implement me")
 }
 
-func (f fakePrometheusClient) LabelNames(ctx context.Context, matches []string, startTime time.Time, endTime time.Time, options ...prometheusv1.Option) (prometheusmodel.LabelNames, prometheusv1.Warnings, error) {
+func (f fakePrometheusClient) LabelNames(ctx context.Context, matches []string, startTime time.Time, endTime time.Time, options ...prometheusv1.Option) (prometheusmodel.LabelNames, prometheusv1.Warnings, prometheusv1.Infos, error) {
 	panic("implement me")
 }
 
-func (f fakePrometheusClient) LabelValues(ctx context.Context, label string, matches []string, startTime time.Time, endTime time.Time, options ...prometheusv1.Option) (prometheusmodel.LabelValues, prometheusv1.Warnings, error) {
+func (f fakePrometheusClient) LabelValues(ctx context.Context, label string, matches []string, startTime time.Time, endTime time.Time, options ...prometheusv1.Option) (prometheusmodel.LabelValues, prometheusv1.Warnings, prometheusv1.Infos, error) {
 	panic("implement me")
 }
 
-func (f fakePrometheusClient) QueryRange(ctx context.Context, query string, r prometheusv1.Range, opts ...prometheusv1.Option) (prometheusmodel.Value, prometheusv1.Warnings, error) {
+func (f fakePrometheusClient) QueryRange(ctx context.Context, query string, r prometheusv1.Range, opts ...prometheusv1.Option) (prometheusmodel.Value, prometheusv1.Warnings, prometheusv1.Infos, error) {
 	panic("implement me")
 }
 
@@ -90,7 +90,7 @@ func (f fakePrometheusClient) Runtimeinfo(ctx context.Context) (prometheusv1.Run
 	panic("implement me")
 }
 
-func (f fakePrometheusClient) Series(ctx context.Context, matches []string, startTime time.Time, endTime time.Time, options ...prometheusv1.Option) ([]prometheusmodel.LabelSet, prometheusv1.Warnings, error) {
+func (f fakePrometheusClient) Series(ctx context.Context, matches []string, startTime time.Time, endTime time.Time, options ...prometheusv1.Option) ([]prometheusmodel.LabelSet, prometheusv1.Warnings, prometheusv1.Infos, error) {
 	panic("implement me")
 }
 
