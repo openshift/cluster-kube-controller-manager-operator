@@ -283,7 +283,7 @@ func testPodDisruptionBudgetAtLimitAlert(t testing.TB, createPod, shouldAlert bo
 	// The thanos behavior is to error on partial response.
 	query := fmt.Sprintf("ALERTS{alertname=\"PodDisruptionBudgetAtLimit\",alertstate=\"pending\",namespace=\"%s\",poddisruptionbudget=\"%s\",prometheus=\"openshift-monitoring/k8s\",severity=\"warning\"}==1", name, name)
 	err = wait.PollImmediate(time.Second*3, testTimeout, func() (bool, error) {
-		response, _, err = prometheusClient.Query(context.Background(), query, time.Now())
+		response, _, _, err = prometheusClient.Query(context.Background(), query, time.Now())
 		if err != nil {
 			return false, fmt.Errorf("error querying prometheus: %v", err)
 		}

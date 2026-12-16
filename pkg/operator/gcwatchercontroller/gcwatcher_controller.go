@@ -240,7 +240,6 @@ func (c *GarbageCollectorWatcherController) getAlertingRulesCached(ctx context.C
 	}
 
 	rules, err := c.promConnectivity.client.Rules(ctx, nil)
-
 	if err != nil {
 		return nil, fmt.Errorf("error fetching rules: %w", err)
 	}
@@ -280,9 +279,12 @@ func checkMissingAlerts(requiredAlertsSet sets.String, alertingRules []prometheu
 
 func checkFiringAlerts(ctx context.Context, requiredAlertsSet sets.String, prometheusClient prometheusv1.API) error {
 	query := fmt.Sprintf("ALERTS{alertstate=\"firing\", namespace=\"%s\"}", operatorclient.TargetNamespace)
-	queryResultVal, warnings, err := prometheusClient.Query(ctx, query, time.Now())
+	queryResultVal, warnings, infos, err := prometheusClient.Query(ctx, query, time.Now())
 	if len(warnings) > 0 {
 		klog.Warningf("received warnings when querying alerts: %v\n", strings.Join(warnings, ", "))
+	}
+	if len(infos) > 0 {
+		klog.Infof("received infos when querying alerts: %v\n", strings.Join(infos, ", "))
 	}
 	if err != nil {
 		return fmt.Errorf("error querying alerts: %w", err)
